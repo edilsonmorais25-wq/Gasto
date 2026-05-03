@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Gerenciador de Gastos - Finanças Pessoais</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+    font-family:'Inter',sans-serif;
+    background:linear-gradient(135deg,#f5f7fc 0%,#eef2f7 100%);
+    height:100vh; display:flex; flex-direction:column; color:#1a2c3e; overflow:hidden;
+}
+header {
+    background:linear-gradient(135deg,#0b3b5f 0%,#1b4f7a 100%);
+    color:white; padding:18px 20px; text-align:center; font-size:1.4rem; font-weight:600;
+    box-shadow:0 4px 12px rgba(0,0,0,0.08); flex-shrink:0;
+}
+.topInfo {
+    background:rgba(255,255,255,0.95); backdrop-filter:blur(8px);
+    margin:12px 16px 0 16px; padding:12px 16px; border-radius:28px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.05); display:flex; justify-content:space-between;
+    align-items:center; flex-wrap:wrap; gap:12px;
+}
+.date {
+    font-size:1rem; font-weight:600; background:#f0f4fa; padding:6px 14px;
+    border-radius:40px; color:#1f6392; white-space:nowrap;
+}
+.date div:first-child { font-size:1.3rem; font-weight:700; }
+.date div:last-child { font-size:0.8rem; opacity:0.8; }
+.financas {
+    display:flex; flex-wrap:wrap; gap:12px; justify-content:flex-end; align-items:center; flex:1;
+}
+.financas span {
+    font-size:0.8rem; font-weight:500; color:#2c4b64; background:rgba(255,255,240,0.9);
+    padding:5px 12px; border-radius:40px; display:inline-flex; align-items:center; gap:6px;
+}
+.financas b { font-size:0.9rem; color:#0f4c5c; background:#eaf4ff; padding:2px 8px; border-radius:30px; }
+.alerta-gastos {
+    background:#fee2e2; border-left:6px solid #e53e3e; color:#c53030;
+    margin:8px 16px 0 16px; padding:12px 16px; border-radius:16px;
+    font-size:0.85rem; font-weight:600; display:flex; align-items:center; gap:12px;
+    justify-content:space-between; box-shadow:0 2px 6px rgba(0,0,0,0.05);
+}
+.alerta-gastos.hidden { display: none; }
+.container { flex:1; overflow-y:auto; padding:16px; }
+.section { display:none; animation:fadeIn 0.25s ease-out; }
+.section.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);} }
+.card, .mes { background:white; border-radius:24px; padding:18px; margin-bottom:14px; box-shadow:0 4px 12px rgba(0,0,0,0.04); }
+.mes { cursor:pointer; transition:transform 0.15s, box-shadow 0.2s; }
+.mes:hover { transform:translateY(-2px); box-shadow:0 10px 20px rgba(0,0,0,0.08); }
+.mes strong { display:flex; align-items:center; gap:8px; color:#1e4663; justify-content:space-between; }
+.mes strong .total-mes { font-size:0.85rem; background:#eef2ff; padding:4px 10px; border-radius:30px; font-weight:600; color:#1e88e5; }
+.itens { display:none; margin-top:16px; padding-left:12px; border-left:3px solid #1e88e5; }
+.item-despesa { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #edf2f7; flex-wrap:wrap; gap:8px; }
+.btn-excluir { background:rgba(231,76,60,0.1); border:none; color:#e74c3c; width:32px; height:32px; border-radius:30px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:0.2s; }
+.btn-excluir:hover { background:#e74c3c; color:white; transform:scale(1.05); }
+input, select { width:100%; padding:14px 16px; margin-top:12px; border-radius:20px; border:1.5px solid #e2e8f0; font-family:inherit; }
+input:focus, select:focus { border-color:#1e88e5; outline:none; box-shadow:0 0 0 3px rgba(30,136,229,0.2); }
+.save { background:linear-gradient(95deg,#1e88e5,#0f5b9e); color:white; border:none; padding:14px; border-radius:40px; font-weight:600; margin-top:18px; width:100%; cursor:pointer; }
+.save:active { transform:scale(0.97); }
+.bottom { background:#fff; min-height:85px; display:flex; justify-content:space-around; align-items:center; padding:8px 12px; box-shadow:0 -4px 15px rgba(0,0,0,0.05); gap:6px; flex-shrink:0; }
+.bottom button { background:#f4f7fb; border:none; cursor:pointer; width:75px; height:75px; border-radius:28px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; transition:all 0.2s; box-shadow:0 5px 8px rgba(0,0,0,0.15); color:#2c3e66; }
+.bottom button i { font-size:1.5rem; text-shadow:0 2px 3px rgba(0,0,0,0.3); pointer-events:none; }
+.bottom .add { background:linear-gradient(145deg,#1e88e5,#0f5b9e); color:white; width:85px; height:85px; border-radius:45px; margin-top:-32px; box-shadow:0 10px 18px rgba(0,0,0,0.3); }
+.bottom .add i { color:white; }
+@media (max-width:550px){ .bottom button{width:60px;height:65px;} .bottom button i{font-size:1.3rem;} .bottom .add{width:70px;height:70px;margin-top:-28px;} }
+h3 { font-size:1.3rem; font-weight:600; margin-bottom:12px; color:#1c4e70; display:flex; align-items:center; gap:10px; }
+canvas { max-height:280px; width:100%; }
+.toast-message { position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(20px); background:rgba(0,0,0,0.85); color:white; padding:12px 24px; border-radius:60px; z-index:2000; opacity:0; transition:0.25s; pointer-events:none; white-space:nowrap; }
+.toast-message.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.toast-message.success { background:#0f7b3e; }
+.toast-message.error { background:#b91c1c; }
+</style>
+</head>
+<body>
+<header>GERENCIADOR DE GASTOS</header>
+
+<div class="topInfo">
+    <div class="date"><div id="dia"></div><div id="mesAno"></div></div>
+    <div class="financas">
+        <span>💰 Renda mensal: <b id="renda">R$0</b></span>
+        <span>📉 Despesas deste mês: <b id="despesas">R$0</b></span>
+    </div>
+</div>
+
+<div id="alertaExcesso" class="alerta-gastos hidden">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <span>⚠️ ATENÇÃO! Seus gastos deste mês ultrapassaram sua renda. Reveja seus gastos!</span>
+    <i class="fa-solid fa-chart-line"></i>
+</div>
+
+<div class="container">
+    <div class="section active" id="despesasTela">
+        <h3><i class="fa-solid fa-wallet"></i> Histórico por mês</h3>
+        <div id="listaMeses"></div>
+    </div>
+    <div class="section" id="addTela">
+        <h3><i class="fa-solid fa-plus-circle"></i> Nova despesa</h3>
+        <input type="date" id="data">
+        <input type="text" id="valor" placeholder="Valor (ex: 129,90)" autocomplete="off">
+        <select id="categoria">
+            <option value="📞 Telefone">📞 Telefone</option>
+            <option value="💧 Água">💧 Água</option>
+            <option value="⚡ Energia">⚡ Energia</option>
+            <option value="🌐 Internet">🌐 Internet</option>
+            <option value="🛒 Mercado">🛒 Mercado</option>
+            <option value="🚌 Transporte">🚌 Transporte</option>
+            <option value="💳 Cartão">💳 Cartão</option>
+            <option value="⚕️ Saúde">⚕️ Saúde</option>
+            <option value="📚 Educação">📚 Educação</option>
+            <option value="🎬 Lazer">🎬 Lazer</option>
+            <option value="👕 Vestuário">👕 Vestuário</option>
+            <option value="💊 Farmácia">💊 Farmácia</option>
+            <option value="🐾 Pet">🐾 Pet</option>
+            <option value="💼 Salário (entrada)">💼 Salário (entrada)</option>
+            <option value="🏠 Aluguel">🏠 Aluguel</option>
+            <option value="🎬 Streaming">🎬 Streaming</option>
+            <option value="💪 Academia">💪 Academia</option>
+            <option value="🎁 Presentes">🎁 Presentes</option>
+            <option value="💅 Beleza">💅 Beleza</option>
+            <option value="🧹 Limpeza">🧹 Limpeza</option>
+            <option value="📱 Celular">📱 Celular</option>
+            <option value="🚗 Combustível">🚗 Combustível</option>
+            <option value="🍽️ Restaurante">🍽️ Restaurante</option>
+            <option value="✈️ Viagem">✈️ Viagem</option>
+            <option value="🏥 Plano de Saúde">🏥 Plano de Saúde</option>
+            <option value="🎮 Assinaturas">🎮 Assinaturas</option>
+            <option value="🍼 Filhos">🍼 Filhos</option>
+            <option value="🛠️ Reparos">🛠️ Reparos</option>
+            <option value="🔧 Outros">🔧 Outros</option>
+            <option value="🍰 Confeitaria">🍰 Confeitaria</option>
+            <option value="🍔 Lanche">🍔 Lanche</option>
+        </select>
+        <button class="save" id="btnSalvarDespesa"><i class="fa-regular fa-floppy-disk"></i> Salvar despesa</button>
+    </div>
+    <div class="section" id="graficoTela">
+        <h3><i class="fa-solid fa-chart-line"></i> Evolução mensal</h3>
+        <canvas id="grafico"></canvas>
+    </div>
+    <div class="section" id="relatorioTela">
+        <div class="card"><h3><i class="fa-solid fa-chart-simple"></i> Total geral</h3><h2 id="totalMes" style="color:#1e88e5; font-size:2rem;">R$0</h2></div>
+        <h3><i class="fa-regular fa-calendar"></i> Despesas por mês</h3>
+        <div id="listaMesesRelatorio"></div>
+    </div>
+    <div class="section" id="euTela">
+        <h3><i class="fa-solid fa-user-pen"></i> Minha renda</h3>
+        <input type="date" id="dataRenda">
+        <input type="text" id="valorRenda" placeholder="Valor da renda (ex: 3500,00)" autocomplete="off">
+        <button class="save" id="btnSalvarRenda"><i class="fa-regular fa-save"></i> Salvar renda</button>
+    </div>
+</div>
+
+<div class="bottom">
+    <button id="btnGastos"><i class="fa-solid fa-receipt"></i><span>Gastos</span></button>
+    <button id="btnGrafico"><i class="fa-solid fa-chart-line"></i><span>Gráfico</span></button>
+    <button id="btnAdicionar" class="add"><i class="fa-solid fa-circle-plus"></i><span>Adicionar</span></button>
+    <button id="btnRelatorio"><i class="fa-solid fa-clipboard-list"></i><span>Relatório</span></button>
+    <button id="btnPerfil"><i class="fa-solid fa-circle-user"></i><span>Perfil</span></button>
+</div>
+
+<script>
+// ----- UTILITÁRIOS -----
+function mostrarMensagem(texto, tipo = 'success') {
+    let old = document.querySelector('.toast-message');
+    if(old) old.remove();
+    let toast = document.createElement('div');
+    toast.className = `toast-message ${tipo}`;
+    toast.innerHTML = `<i class="fa-${tipo === 'success' ? 'solid fa-check-circle' : 'solid fa-exclamation-triangle'}"></i> ${texto}`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.classList.add('show'), 10);
+    setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 2500);
+}
+
+function mascaraMonetaria(input) {
+    let valor = input.value.replace(/\D/g, '');
+    if (valor === '') { input.value = ''; return; }
+    let valorInt = parseInt(valor, 10);
+    let valorReais = valorInt / 100;
+    let formatado = valorReais.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+    formatado = formatado.replace('.', ',');
+    input.value = formatado;
+}
+
+function converterParaNumero(valorFormatado) {
+    if (!valorFormatado) return 0;
+    let num = valorFormatado.replace(/\./g, '').replace(',', '.');
+    return parseFloat(num) || 0;
+}
+
+function formatarMoeda(valor) {
+    return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+}
+
+function formatarData(dataISO) {
+    if (!dataISO) return '';
+    let [ano, mes, dia] = dataISO.split('-');
+    return `${dia}/${mes}/${ano}`;
+}
+
+function formatarMes(mesISO) {
+    if (!mesISO) return '';
+    let [ano, mes] = mesISO.split('-');
+    return `${mes}/${ano}`;
+}
+
+function abrir(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (id === 'addTela') {
+        preencherDataAtual();
+    }
+}
+
+function excluirDespesa(id, event) {
+    if (event) event.stopPropagation();
+    let lista = JSON.parse(localStorage.getItem('gastos') || '[]');
+    let nova = lista.filter(item => String(item.id) !== String(id));
+    localStorage.setItem('gastos', JSON.stringify(nova));
+    carregar();
+    mostrarMensagem('🗑️ Excluído com sucesso!', 'success');
+}
+
+function toggle(event, el) {
+    if (event && event.target.closest('.btn-excluir')) return;
+    let itens = el.querySelector('.itens');
+    if (itens) itens.style.display = itens.style.display === 'block' ? 'none' : 'block';
+}
+
+function anexarEventosExclusao() {
+    document.querySelectorAll('.btn-excluir').forEach(btn => {
+        btn.removeEventListener('click', handlerExcluir);
+        btn.addEventListener('click', handlerExcluir);
+    });
+}
+
+function handlerExcluir(event) {
+    event.stopPropagation();
+    const id = this.getAttribute('data-id');
+    if (id) excluirDespesa(id, event);
+}
+
+function gerarHTMLMeses(lista) {
+    let meses = {};
+    lista.forEach(g => {
+        let mes = g.data.slice(0,7);
+        if (!meses[mes]) meses[mes] = [];
+        meses[mes].push(g);
+    });
+    let html = '';
+    let ordenados = Object.keys(meses).sort().reverse();
+    for (let m of ordenados) {
+        let mesFormatado = formatarMes(m);
+        let totalMes = meses[m].reduce((acc, d) => acc + d.valor, 0);
+        let totalFormatado = formatarMoeda(totalMes);
+        html += `<div class="mes" onclick="toggle(event, this)">
+                    <strong>
+                        <span><i class="fa-regular fa-folder-open"></i> ${mesFormatado}</span>
+                        <span class="total-mes">💰 R$ ${totalFormatado}</span>
+                    </strong>
+                    <div class="itens">`;
+        meses[m].forEach(d => {
+            html += `<div class="item-despesa">
+                        <span>${formatarData(d.data)} · ${d.categoria} · R$ ${formatarMoeda(d.valor)}</span>
+                        <button class="btn-excluir" data-id="${d.id}"><i class="fa-solid fa-trash-can"></i></button>
+                     </div>`;
+        });
+        html += `</div></div>`;
+    }
+    return html || "<div class='card'>Nenhuma despesa registrada.</div>";
+}
+
+function grafico(lista) {
+    let meses = {};
+    lista.forEach(g => {
+        let m = g.data.slice(0,7);
+        meses[m] = (meses[m] || 0) + g.valor;
+    });
+    let labels = Object.keys(meses).sort().map(m => formatarMes(m));
+    let valores = Object.values(meses);
+    if (labels.length === 0) { labels = ['Sem dados']; valores = [0]; }
+    let canvas = document.getElementById('grafico');
+    let existente = Chart.getChart(canvas);
+    if (existente) existente.destroy();
+    new Chart(canvas, {
+        type: 'bar',
+        data: { labels, datasets: [{ label: 'Gastos (R$)', data: valores, backgroundColor: '#1e88e5', borderRadius: 12, barPercentage: 0.6 }] },
+        options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top' } } }
+    });
+}
+
+function dataHoje() {
+    let d = new Date();
+    document.getElementById('dia').innerText = d.getDate();
+    document.getElementById('mesAno').innerText = (d.getMonth()+1) + '/' + d.getFullYear();
+}
+
+function calcularTotalMesAtual(lista) {
+    let hoje = new Date();
+    let ano = hoje.getFullYear();
+    let mes = String(hoje.getMonth()+1).padStart(2,'0');
+    let mesRef = `${ano}-${mes}`;
+    let total = 0;
+    lista.forEach(g => { if (g.data.slice(0,7) === mesRef) total += g.valor; });
+    return total;
+}
+
+function atualizarAlertaVisual() {
+    let lista = JSON.parse(localStorage.getItem('gastos') || '[]');
+    let renda = Number(localStorage.getItem('renda') || 0);
+    let totalMes = calcularTotalMesAtual(lista);
+    let alertaDiv = document.getElementById('alertaExcesso');
+    if (renda > 0 && totalMes > renda) {
+        alertaDiv.classList.remove('hidden');
+    } else {
+        alertaDiv.classList.add('hidden');
+    }
+}
+
+function preencherDataAtual() {
+    let dataInput = document.getElementById('data');
+    if (dataInput) {
+        let hoje = new Date();
+        let ano = hoje.getFullYear();
+        let mes = String(hoje.getMonth() + 1).padStart(2, '0');
+        let dia = String(hoje.getDate()).padStart(2, '0');
+        dataInput.value = `${ano}-${mes}-${dia}`;
+    }
+}
+
+function salvarDespesa() {
+    let data = document.getElementById('data').value;
+    let valorInput = document.getElementById('valor').value;
+    let categoria = document.getElementById('categoria').value;
+    if (!data || !valorInput) { mostrarMensagem('⚠️ Preencha a data e o valor', 'error'); return; }
+    mascaraMonetaria(document.getElementById('valor'));
+    let valorNum = converterParaNumero(document.getElementById('valor').value);
+    if (valorNum === 0) { mostrarMensagem('❌ Valor inválido', 'error'); return; }
+    let lista = JSON.parse(localStorage.getItem('gastos') || '[]');
+    let id = Date.now() + '-' + Math.random().toString(36).substr(2,6);
+    lista.push({ id, data, valor: valorNum, categoria });
+    localStorage.setItem('gastos', JSON.stringify(lista));
+    carregar();
+    abrir('despesasTela');
+    document.getElementById('data').value = '';
+    document.getElementById('valor').value = '';
+    document.getElementById('categoria').selectedIndex = 0;
+    mostrarMensagem('✅ Despesa salva com sucesso!', 'success');
+}
+
+function salvarRenda() {
+    let valorInput = document.getElementById('valorRenda').value;
+    if (!valorInput) { mostrarMensagem('⚠️ Digite um valor para a renda', 'error'); return; }
+    mascaraMonetaria(document.getElementById('valorRenda'));
+    let valorNum = converterParaNumero(document.getElementById('valorRenda').value);
+    if (valorNum === 0) { mostrarMensagem('❌ Renda inválida', 'error'); return; }
+    localStorage.setItem('renda', valorNum);
+    carregar();
+    document.getElementById('dataRenda').value = '';
+    document.getElementById('valorRenda').value = '';
+    mostrarMensagem('💰 Renda registrada com sucesso!', 'success');
+}
+
+function carregar() {
+    let lista = JSON.parse(localStorage.getItem('gastos') || '[]');
+    let renda = Number(localStorage.getItem('renda') || 0);
+    let totalMes = calcularTotalMesAtual(lista);
+    let totalGeral = lista.reduce((acc, g) => acc + g.valor, 0);
+    document.getElementById('despesas').innerText = 'R$ ' + formatarMoeda(totalMes);
+    document.getElementById('renda').innerText = 'R$ ' + formatarMoeda(renda);
+    document.getElementById('totalMes').innerText = 'R$ ' + formatarMoeda(totalGeral);
+    let html = gerarHTMLMeses(lista);
+    document.getElementById('listaMeses').innerHTML = html;
+    document.getElementById('listaMesesRelatorio').innerHTML = html;
+    anexarEventosExclusao();
+    grafico(lista);
+    atualizarAlertaVisual();
+}
+
+// ----- EVENT LISTENERS -----
+document.getElementById('btnGastos').addEventListener('click', () => abrir('despesasTela'));
+document.getElementById('btnGrafico').addEventListener('click', () => abrir('graficoTela'));
+document.getElementById('btnAdicionar').addEventListener('click', () => abrir('addTela'));
+document.getElementById('btnRelatorio').addEventListener('click', () => abrir('relatorioTela'));
+document.getElementById('btnPerfil').addEventListener('click', () => abrir('euTela'));
+document.getElementById('btnSalvarDespesa').addEventListener('click', salvarDespesa);
+document.getElementById('btnSalvarRenda').addEventListener('click', salvarRenda);
+
+document.getElementById('valor').addEventListener('input', function() { mascaraMonetaria(this); });
+document.getElementById('valorRenda').addEventListener('input', function() { mascaraMonetaria(this); });
+
+dataHoje();
+carregar();
+</script>
+</body>
+</html>
